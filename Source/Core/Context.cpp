@@ -1455,7 +1455,9 @@ Element* Context::GetElementAtPoint(Vector2f point, const Element* ignore_elemen
 		// The element may have been clipped out of view if it overflows an ancestor, so check its clipping region.
 		Rectanglei clip_region;
 		if (ElementUtilities::GetClippingRegion(element, clip_region))
-			within_element = clip_region.Contains(Vector2i(point));
+			// The clipping region's far corner is the first pixel outside it, as an element's far edges are.
+			within_element = point.x >= static_cast<float>(clip_region.Left()) && point.x < static_cast<float>(clip_region.Right()) && point.y >= static_cast<float>(clip_region.Top()) &&
+				point.y < static_cast<float>(clip_region.Bottom());
 	}
 
 	if (within_element)
