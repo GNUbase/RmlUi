@@ -1270,7 +1270,9 @@ void Context::GenerateClickEvent(Element* element)
 
 void Context::UpdateHoverChain(Vector2i old_mouse_position, int key_modifier_state, Dictionary* out_parameters, Dictionary* out_drag_parameters)
 {
-	const Vector2f position(mouse_position);
+	// The mouse is on a whole pixel: the element at the pixel is the one under the pixel's centre, so that the pixel row
+	// where two elements meet belongs to the one that covers most of it.
+	const Vector2f position = Vector2f(mouse_position) + Vector2f(0.5f, 0.5f);
 
 	Dictionary local_parameters, local_drag_parameters;
 	Dictionary& parameters = out_parameters ? *out_parameters : local_parameters;

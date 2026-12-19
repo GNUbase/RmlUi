@@ -556,8 +556,8 @@ bool Element::IsPointWithinElement(const Vector2f point)
 
 		const Vector2f box_position = position + box_offset;
 		const Vector2f box_dimensions = box.GetSize(BoxArea::Border);
-		if (point.x >= box_position.x && point.x <= (box_position.x + box_dimensions.x) && point.y >= box_position.y &&
-			point.y <= (box_position.y + box_dimensions.y))
+		if (point.x >= box_position.x && point.x < (box_position.x + box_dimensions.x) && point.y >= box_position.y &&
+			point.y < (box_position.y + box_dimensions.y))
 		{
 			return true;
 		}
@@ -2019,7 +2019,8 @@ void Element::ProcessDefaultAction(Event& event)
 {
 	if (event == EventId::Mousedown)
 	{
-		const Vector2f mouse_pos(event.GetParameter("mouse_x", 0.f), event.GetParameter("mouse_y", 0.f));
+		// The centre of the pixel the mouse is on, as in the hover.
+		const Vector2f mouse_pos(event.GetParameter("mouse_x", 0.f) + 0.5f, event.GetParameter("mouse_y", 0.f) + 0.5f);
 
 		if (IsPointWithinElement(mouse_pos) && event.GetParameter("button", 0) == 0)
 			SetPseudoClass("active", true);
