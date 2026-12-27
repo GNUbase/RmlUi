@@ -651,6 +651,8 @@ protected:
 	void DirtyDefinition(DirtyNodes dirty_nodes);
 
 	void SetOwnerDocument(ElementDocument* document, bool force_set);
+	// Tells the observer pointers to this element and those in it that they are destroyed.
+	void ExpireObserverPtrsRecursively();
 
 	void OnStyleSheetChangeRecursive();
 

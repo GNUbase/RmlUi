@@ -98,6 +98,14 @@ struct CollectedListener {
 	bool operator<(const CollectedListener& other) const { return sort < other.sort; }
 };
 
+// The number of events being dispatched: a listener may dispatch another one.
+static int dispatch_depth = 0;
+
+bool EventDispatcher::IsDispatching()
+{
+	return dispatch_depth > 0;
+}
+
 bool EventDispatcher::DispatchEvent(Element* target_element, const EventId id, const String& type, const Dictionary& parameters,
 	const bool interruptible, const bool bubbles, const DefaultActionPhase default_action_phase)
 {
@@ -141,6 +149,11 @@ bool EventDispatcher::DispatchEvent(Element* target_element, const EventId id, c
 	EventPtr event = Factory::InstanceEvent(target_element, id, type, parameters, interruptible);
 	if (!event)
 		return false;
+
+	struct DispatchScope {
+		DispatchScope() { ++dispatch_depth; }
+		~DispatchScope() { --dispatch_depth; }
+	} dispatch_scope;
 
 	auto previous_sort_value = std::numeric_limits<int>::max();
 

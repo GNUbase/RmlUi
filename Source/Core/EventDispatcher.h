@@ -60,6 +60,9 @@ public:
 	static bool DispatchEvent(Element* target_element, EventId id, const String& type, const Dictionary& parameters, bool interruptible, bool bubbles,
 		DefaultActionPhase default_action_phase);
 
+	/// True while an event is being dispatched, in any context.
+	static bool IsDispatching();
+
 	/// Returns event types with number of listeners for debugging.
 	/// @return Summary of attached listeners.
 	String ToString() const;

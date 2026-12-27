@@ -121,12 +121,16 @@ public:
 protected:
 	EnableObserverPtr() noexcept { static_assert(std::is_base_of<EnableObserverPtr<T>, T>::value, "T must derive from EnableObserverPtr<T>."); }
 
-	~EnableObserverPtr() noexcept
+	~EnableObserverPtr() noexcept { ExpireObserverPtrs(); }
+
+	// Makes the observer pointers handed out so far tell that the object is destroyed, for one that is only kept until it can be.
+	void ExpireObserverPtrs() noexcept
 	{
 		if (block)
 		{
 			block->pointed_to_object = nullptr;
 			Detail::DeallocateObserverPtrBlockIfEmpty(block);
+			block = nullptr;
 		}
 	}
 

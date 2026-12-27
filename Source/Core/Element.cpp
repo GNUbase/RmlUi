@@ -1171,8 +1171,13 @@ void Element::SetInnerRML(const String& rml)
 	RMLUI_ZoneScopedC(0x6495ED);
 
 	// Remove all DOM children.
+	Context* context = EventDispatcher::IsDispatching() ? GetContext() : nullptr;
 	while ((int)children.size() > num_non_dom_children)
-		RemoveChild(children.front().get());
+	{
+		ElementPtr removed = RemoveChild(children.front().get());
+		if (context)
+			context->ReleaseAfterUpdate(std::move(removed));
+	}
 
 	if (!rml.empty())
 		Factory::InstanceElementText(this, rml);
@@ -2122,6 +2127,13 @@ void Element::GetRML(String& content)
 	{
 		content += " />";
 	}
+}
+
+void Element::ExpireObserverPtrsRecursively()
+{
+	ExpireObserverPtrs();
+	for (ElementPtr& child : children)
+		child->ExpireObserverPtrsRecursively();
 }
 
 void Element::SetOwnerDocument(ElementDocument* document, bool force_set)

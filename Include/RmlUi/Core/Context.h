@@ -320,6 +320,8 @@ private:
 
 	// Documents that have been unloaded from the context but not yet released.
 	OwnedElementList unloaded_documents;
+	// Elements whose parent's RML was replaced while an event was being dispatched, released after the next update.
+	OwnedElementList replaced_elements;
 
 	// Root of the element tree.
 	ElementPtr root;
@@ -426,6 +428,9 @@ private:
 
 	// Releases all unloaded documents pending destruction.
 	void ReleaseUnloadedDocuments();
+	// Keeps an element removed from its parent alive until after the next update outside of events: the event being dispatched may come from the
+	// element itself, such as a select's change event, whose code goes on with it afterwards. For observer pointers it is destroyed at once.
+	void ReleaseAfterUpdate(ElementPtr element);
 
 	// Helper method to lookup TouchState by touch id.
 	TouchState* LookupTouch(TouchId identifier);

@@ -109,6 +109,7 @@ Context::~Context()
 	UnloadAllDocuments();
 
 	ReleaseUnloadedDocuments();
+	replaced_elements.clear();
 
 	for (const auto& pair : data_models)
 		PluginRegistry::NotifyDataModelDestroy(this, pair.first);
@@ -215,6 +216,12 @@ bool Context::Update()
 
 	// Release any documents that were unloaded during the update.
 	ReleaseUnloadedDocuments();
+
+	if (!EventDispatcher::IsDispatching())
+	{
+		OwnedElementList elements;
+		elements.swap(replaced_elements);
+	}
 
 	return true;
 }
@@ -1570,6 +1577,14 @@ void Context::ReleaseUnloadedDocuments()
 			documents[i]->GetEventDispatcher()->DetachAllEvents();
 		documents.clear();
 	}
+}
+
+void Context::ReleaseAfterUpdate(ElementPtr element)
+{
+	// The listeners too are told at once, as those who own them may be gone before the element is.
+	element->GetEventDispatcher()->DetachAllEvents();
+	element->ExpireObserverPtrsRecursively();
+	replaced_elements.push_back(std::move(element));
 }
 
 using ElementObserverList = Vector<ObserverPtr<Element>>;
