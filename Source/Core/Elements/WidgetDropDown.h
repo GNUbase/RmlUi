@@ -76,7 +76,7 @@ public:
 	void ShowSelectBox();
 	/// Hides the selection box.
 	void HideSelectBox();
-	/// Revert to the value selected when the selection box was opened, then hide the box.
+	/// Hide the selection box, then revert to the value selected when the box was opened.
 	void CancelSelectBox();
 	/// Check whether the select box is visible or not.
 	bool IsSelectBoxVisible();

@@ -113,6 +113,13 @@ void WidgetDropDown::OnUpdate()
 		value_rml_dirty = false;
 		value_layout_dirty = true;
 	}
+
+	// A listener to the change event added or removed options, select among them in the next update.
+	if (selection_dirty)
+	{
+		if (Context* context = parent_element->GetContext())
+			context->RequestNextUpdate(0);
+	}
 }
 
 void WidgetDropDown::OnRender()
