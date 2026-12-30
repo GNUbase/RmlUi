@@ -83,10 +83,11 @@ void WidgetDropDown::OnUpdate()
 			}
 		}
 
+		// Reset first, since a listener to the change event may add or remove options.
+		selection_dirty = false;
+
 		if (select_option)
 			SetSelection(select_option);
-
-		selection_dirty = false;
 	}
 
 	if (value_rml_dirty)
@@ -272,15 +273,21 @@ void WidgetDropDown::OnValueChange(const String& value)
 		}
 
 		if (select_option && !select_option->HasAttribute("selected"))
+		{
+			const ObserverPtr<EventListener> self = GetObserverPtr();
 			SetSelection(select_option);
+			if (!self)
+				return;
+		}
 	}
-
-	Dictionary parameters;
-	parameters["value"] = value;
-	parent_element->DispatchEvent(EventId::Change, parameters);
 
 	value_rml_dirty = true;
 	value_changed_since_last_box_format = true;
+
+	// Must be last, since a listener may destroy the select element and thereby this widget.
+	Dictionary parameters;
+	parameters["value"] = value;
+	parent_element->DispatchEvent(EventId::Change, parameters);
 }
 
 void WidgetDropDown::SetSelection(Element* select_option, bool force)
@@ -308,14 +315,17 @@ void WidgetDropDown::SetSelection(Element* select_option, bool force)
 		}
 	}
 
+	value_rml_dirty = true;
+
 	if (force || newly_selected || (old_value != new_value))
 	{
+		// A listener to the change event may destroy the select element and thereby this widget.
+		const ObserverPtr<EventListener> self = GetObserverPtr();
 		lock_selection = true;
 		parent_element->SetAttribute("value", new_value);
-		lock_selection = false;
+		if (self)
+			lock_selection = false;
 	}
-
-	value_rml_dirty = true;
 }
 
 void WidgetDropDown::SeekSelection(bool seek_forward)
@@ -428,12 +438,12 @@ void WidgetDropDown::OnChildAdd(Element* element)
 	element->SetProperty(PropertyId::Clip, Property(Style::Clip::Type::Auto));
 	element->AddEventListener(EventId::Click, this);
 
+	selection_dirty = true;
+	box_layout_dirty = true;
+
 	// Select the option if appropriate.
 	if (element->HasAttribute("selected"))
 		SetSelection(element, true);
-
-	selection_dirty = true;
-	box_layout_dirty = true;
 }
 
 void WidgetDropDown::OnChildRemove(Element* element)
@@ -443,23 +453,31 @@ void WidgetDropDown::OnChildRemove(Element* element)
 
 	element->RemoveEventListener(EventId::Click, this);
 
-	if (element->HasAttribute("selected"))
-		SetSelection(nullptr);
-
 	selection_dirty = true;
 	box_layout_dirty = true;
+
+	if (element->HasAttribute("selected"))
+		SetSelection(nullptr);
 }
 
 void WidgetDropDown::AttachScrollEvent()
 {
-	if (ElementDocument* document = parent_element->GetOwnerDocument())
-		document->AddEventListener(EventId::Scroll, this, true);
+	scroll_document = parent_element->GetOwnerDocument();
+	if (scroll_document)
+		scroll_document->AddEventListener(EventId::Scroll, this, true);
 }
 
 void WidgetDropDown::DetachScrollEvent()
 {
-	if (ElementDocument* document = parent_element->GetOwnerDocument())
-		document->RemoveEventListener(EventId::Scroll, this, true);
+	// The select element may already have been removed from the document, thus we cannot look it up from there.
+	if (scroll_document)
+		scroll_document->RemoveEventListener(EventId::Scroll, this, true);
+}
+
+void WidgetDropDown::OnDetach(Element* element)
+{
+	if (element == scroll_document)
+		scroll_document = nullptr;
 }
 
 void WidgetDropDown::ProcessEvent(Event& event)
@@ -483,12 +501,16 @@ void WidgetDropDown::ProcessEvent(Event& event)
 				{
 					if (!event.GetCurrentElement()->HasAttribute("disabled"))
 					{
+						const ObserverPtr<EventListener> self = GetObserverPtr();
 						SetSelection(current_element);
 						event.StopPropagation();
+						if (!self)
+							return;
 
 						HideSelectBox();
 						parent_element->Focus();
 					}
+					return;
 				}
 			}
 		}
@@ -633,10 +655,11 @@ void WidgetDropDown::CancelSelectBox()
 	if (!box_visible)
 		return;
 
+	HideSelectBox();
+
+	// Must be last, since a listener to the change event may destroy the select element and thereby this widget.
 	if (parent_element->GetAttribute<String>("value", "") != selected_value_on_box_open)
 		parent_element->SetAttribute("value", selected_value_on_box_open);
-
-	HideSelectBox();
 }
 
 bool WidgetDropDown::IsSelectBoxVisible()

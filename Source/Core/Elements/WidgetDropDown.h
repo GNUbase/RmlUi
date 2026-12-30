@@ -69,6 +69,8 @@ public:
 
 	/// Processes the incoming event.
 	void ProcessEvent(Event& event) override;
+	/// Forgets the document listened to for scrolling, also when the document is destroyed first.
+	void OnDetach(Element* element) override;
 
 	/// Shows the selection box.
 	void ShowSelectBox();
@@ -90,6 +92,9 @@ private:
 	Element* button_element;
 	Element* selection_element;
 	Element* value_element;
+
+	// The document listened to for scrolling while the selection box is visible.
+	Element* scroll_document = nullptr;
 
 	String selected_value_on_box_open;
 
