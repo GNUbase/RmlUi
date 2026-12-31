@@ -2212,6 +2212,19 @@ void Element::SetParent(Element* _parent)
 	{
 		if (data_model)
 			SetDataModel(nullptr);
+
+		// The next layout sets the offset parents again. Until then, forget those that stay behind in the hierarchy we leave, since they may be
+		// destroyed first.
+		const auto forget_offset_parent = [](Element* element, const auto& self) -> void {
+			Element* ancestor = element->parent;
+			while (ancestor && ancestor != element->offset_parent)
+				ancestor = ancestor->parent;
+			if (!ancestor)
+				element->offset_parent = nullptr;
+			for (const ElementPtr& child : element->children)
+				self(child.get(), self);
+		};
+		forget_offset_parent(this, forget_offset_parent);
 	}
 	else
 	{
