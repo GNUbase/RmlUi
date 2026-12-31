@@ -1131,6 +1131,10 @@ int WidgetTextInput::CalculateCharacterIndex(int line_index, float position)
 
 	ideal_cursor_position_to_the_right_of_cursor = true;
 
+	// The lines are laid out from the placeholder while it is shown, and the value is empty.
+	if (parent->IsPseudoClassSet("placeholder-shown"))
+		return 0;
+
 	const Line& line = lines[line_index];
 	const char* p_begin = GetValue().data() + line.value_offset;
 	const char* p_end = p_begin + line.editable_length;
